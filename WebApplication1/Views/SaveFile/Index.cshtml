@@ -1,0 +1,181 @@
+﻿<style>
+    #DocumentsId {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 15px;
+        padding: 20px;
+        background: #f9f9f9;
+        border: 2px dashed #ccc;
+        border-radius: 10px;
+        max-width: 350px;
+        margin: 40px auto;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+        /* Hide the ugly default input */
+        #DocumentsId input[type="file"] {
+            display: none;
+        }
+
+    /* Stylish label acting as button for file input */
+    .file-label {
+        display: inline-block;
+        padding: 12px 20px;
+        background: #4CAF50;
+        color: white;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: bold;
+        transition: background 0.3s ease;
+    }
+
+        .file-label:hover {
+            background: #45a049;
+        }
+    #DocumentsId #savebtn {
+        padding: 12px 20px;
+        background: #2196F3;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: bold;
+        transition: background 0.3s ease;
+    }
+
+        #DocumentsId button:hover {
+            background: #0b7dda;
+        }
+
+    .preview-box {
+        position: relative;
+        display: inline-block;
+    }
+
+        .preview-box img {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 2px solid #ccc;
+        }
+
+    .remove-btn {
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        background: red;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+        font-size: 14px;
+        line-height: 18px;
+        padding: 0;
+    }
+</style>
+
+<form id="DocumentsId" enctype="multipart/form-data">
+    <label class="file-label">
+        <input type="file" name="request" accept=".jpg,.jpeg" multiple style="margin-bottom:10px">
+        <span>📂 Select JPG/JPEG Files</span>
+    </label>
+    <br />
+    <button type="button" id="savebtn" onclick="SaveData()">💾 Save</button>
+    <div id="previewContainer" style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;"></div>
+</form>
+
+@section Scripts {
+    <script>
+        let newlistimg = [];
+        let previewContainer = document.getElementById("previewContainer");
+        $("#DocumentsId input[type='file']").on("change", function () {
+            debugger;
+            newlistimg = [];
+            let fileInput = this;
+            let listimg = Array.from(fileInput.files);
+
+            listimg.forEach(x => {
+                debugger;
+                let ext = x.name.split('.').pop().toLowerCase();
+                if (ext == "jpg" || ext == "jpeg") {
+
+                }
+                else {
+                    alert("File uploaded is wrong");
+                    this.value = '';
+                    return;
+                }
+                let filesize = x.size;
+                if (filesize > 10000000) {
+                    alert("file should be less then 10Mb");
+                    this.value = '';
+                    return;
+                }
+                newlistimg.push(x);
+
+                let reader = new FileReader();
+
+                reader.onload = function (e) {
+                    let div = document.createElement("div");
+                    div.className = "preview-box";
+
+                    div.innerHTML = `<img src="${e.target.result}" alt="${x.name}">
+                                              <button class="remove-btn" title="Remove">x</button>`;
+
+                    div.querySelector(".remove-btn").addEventListener("click", function () {
+                        newlistimg = newlistimg.filter(img => img.name !== x.name);
+                        div.remove();
+                    });
+
+                    previewContainer.appendChild(div);
+                }
+
+                reader.readAsDataURL(x);
+
+            })
+        });
+
+        function SaveData() {
+            debugger;
+
+            formdata = new FormData();
+
+            if (newlistimg.length <= 0) {
+                alert("Please select at least one file to upload.");
+                return;
+            }
+
+            newlistimg.forEach(x => {
+                formdata.append("request", x);
+            })
+
+            $.ajax({
+                method: "POST",
+                url: '@Url.Action("SaveFileDocument", "SaveFile")',
+                data: formdata,
+                contentType: false,
+                processData: false,
+                success: function (response) {
+                    if (response) {
+                        newlistimg = [];
+                        $("#DocumentsId input[type='file']").val('');
+                        previewContainer.innerHTML = ""; // Clear the preview container
+                        alert("File uploaded successfully!");
+                    } else {
+                        alert("File upload failed: " + response.message);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    alert("An error occurred while uploading the file: " + error);
+                }
+            })
+        }
+    </script>
+
+}
